@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HTAR - Sistem Siar Raya Automatik</title>
+    <!-- Auto Refresh setiap 10 minit (600000 ms) -->
+    <meta http-equiv="refresh" content="600" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        }
+
+        .header {
+            background: #0a2463;
+            color: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header h1 { font-size: 22px; font-weight: 700; }
+        .header .subtitle { font-size: 13px; color: #c8d8e8; margin-top: 4px; }
+        .header .version { background: rgba(255,255,255,0.15); padding: 6px 16px; border-radius: 20px; font-size: 13px; }
+
+        .card {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #fafcff;
+            transition: border-color 0.3s;
+        }
+        .card:hover { border-color: #b0c4de; }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .badge { font-size: 11px; padding: 2px 10px; border-radius: 12px; color: white; }
+        .badge-red { background: #e53e3e; }
+        .badge-green { background: #38a169; }
+        .badge-blue { background: #2b6cb0; }
+        .badge-gold { background: #d69e2e; color: #1a202c; }
+        .badge-gray { background: #718096; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn-blue { background: #2b6cb0; color: white; }
+        .btn-darkred { background: #8b0000; color: white; }
+        .btn-green { background: #38a169; color: white; }
+        .btn-red { background: #e53e3e; color: white; }
+        .btn-gold { background: #d69e2e; color: #1a202c; }
+        .btn-teal { background: #0a8a7a; color: white; }
+        .btn-navy { background: #0a2463; color: white; }
+        .btn-gray { background: #718096; color: white; }
+        .btn-orange { background: #dd6b20; color: white; }
+        .btn-block { width: 100%; }
+        .btn-lg { padding: 14px 28px; font-size: 16px; }
+        .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+        .status-label { font-weight: 600; padding: 4px 12px; border-radius: 6px; display: inline-block; font-size: 13px; }
+        .status-green { color: #38a169; }
+        .status-red { color: #e53e3e; }
+        .status-teal { color: #0a8a7a; }
+        .status-gray { color: #718096; }
+
+        input[type="text"], input[type="time"], textarea {
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 100%;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #2b6cb0; box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.1); }
+        textarea { resize: vertical; min-height: 60px; }
+
+        .log-area {
+            background: #1a202c;
+            color: #a0aec0;
+            border-radius: 10px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 250px;
+            overflow-y: auto;
+            line-height: 1.8;
+            margin-top: 20px;
+        }
+        .log-area .log-time { color: #68d391; }
+        .log-area .log-info { color: #63b3ed; }
+        .log-area .log-success { color: #68d391; }
+        .log-area .log-error { color: #fc8181; }
+        .log-area .log-warning { color: #f6ad55; }
+
+        .log-area::-webkit-scrollbar { width: 6px; }
+        .log-area::-webkit-scrollbar-track { background: #2d3748; border-radius: 3px; }
+        .log-area::-webkit-scrollbar-thumb { background: #4a5568; border-radius: 3px; }
+
+        .status-bar {
+            background: #edf2f7;
+            border-radius: 10px;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .status-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+        .status-dot.running { background: #38a169; animation: pulse 1.5s infinite; }
+        .status-dot.stopped { background: #a0aec0; }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .flex { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .mt-10 { margin-top: 10px; }
+        .mt-15 { margin-top: 15px; }
+        .mb-10 { margin-bottom: 10px; }
+        .gap-10 { gap: 10px; }
+        .w-100 { width: 100%; }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .container { padding: 15px; }
+            .header { flex-direction: column; text-align: center; gap: 10px; }
+        }
+
+        .scroll-panel { max-height: 800px; overflow-y: auto; padding-right: 5px; }
+        .scroll-panel::-webkit-scrollbar { width: 6px; }
+        .scroll-panel::-webkit-scrollbar-track { background: #f0f4f8; border-radius: 3px; }
+        .scroll-panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+        .time-grid-mini {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+            gap: 10px;
+        }
+        .time-grid-mini .time-item {
+            background: #f7fafc;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        .time-grid-mini .time-item label { font-size: 12px; font-weight: 600; display: block; color: #4a5568; }
+        .time-grid-mini .time-item input[type="time"] {
+            padding: 6px 8px;
+            font-size: 13px;
+            text-align: center;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            width: 100%;
+            background: white;
+        }
+        .time-grid-mini .time-item .status-mini { font-size: 10px; margin-top: 4px; color: #718096; }
+        .time-grid-mini .time-item .status-mini.played { color: #38a169; font-weight: 600; }
+        .time-grid-mini .time-item .status-mini.waiting { color: #d69e2e; }
+
+        @media (max-width: 600px) {
+            .time-grid-mini { grid-template-columns: 1fr 1fr; }
+        }
+
+        .refresh-info {
+            font-size: 12px;
+            color: #718096;
+            background: #f7fafc;
+            padding: 4px 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .countdown {
+            font-weight: 600;
+            color: #2b6cb0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- HEADER -->
+    <div class="header">
+        <div>
+            <h1>🏥 JABATAN KECEMASAN DAN TRAUMA HTAR</h1>
+            <div class="subtitle">Sistem Siar Raya - BM: Suara Rakaman | EN: TTS | Waktu Solat | Jadual Berkala</div>
+        </div>
+        <div class="flex" style="gap:15px;">
+            <span class="version">Versi 8.4 (GitHub)</span>
+            <span class="refresh-info">🔄 Auto Refresh: <span class="countdown" id="countdownTimer">10:00</span></span>
+        </div>
+    </div>
+
+    <div class="scroll-panel">
+        <!-- CODE BLUE & BLACK -->
+        <div class="card">
+            <div class="card-title">
+                🚨 KOD KECEMASAN
+                <span class="badge badge-red">AMARAN</span>
+                <span style="font-size:12px;font-weight:400;color:#718096;">Gunakan hanya untuk kecemasan sebenar | Hanya rakaman asal (tiada TTS)</span>
+            </div>
+            <div class="grid-2">
+                <button class="btn btn-blue btn-lg" id="btnCodeBlue">🔵 CODE BLUE</button>
+                <button class="btn btn-darkred btn-lg" id="btnCodeBlack">⚫ CODE BLACK</button>
+            </div>
+        </div>
+
+        <!-- JADUAL BERKALA -->
+        <div class="card">
+            <div class="card-title">
+                📋 JADUAL BERKALA (AUTOMATIK)
+                <span class="badge badge-green">AUTO</span>
+            </div>
+            <div style="font-size:13px;color:#2d3748;margin-bottom:10px;line-height:1.8;">
+                <div>• Peringatan Bersabar (03_peringatan_bersabar.wav) : 09:00, 14:30, 21:30</div>
+                <div>• Keselamatan Lalu Lintas (03_Keselamatan_lalu_lintas.wav) : 10:00, 15:00</div>
+                <div>• Hand Hygiene (17_hand_hygene_bm.wav) : 10:15, 17:00, 22:00</div>
+                <div>• Fall Awareness (Fall_awareness.wav) : 11:00, 12:45, 16:45</div>
+                <div>• Tekanan Darah (23_tekanan_darah.wav) : 00:00, 03:00, 06:00, 09:10, 12:00, 15:00, 18:00, 21:00</div>
+            </div>
+            <div class="flex flex-between">
+                <div class="flex gap-10">
+                    <button class="btn btn-green" id="btnMulaJadual">▶ MULAKAN JADUAL</button>
+                    <button class="btn btn-red" id="btnHentiJadual" disabled>⏹ HENTIKAN JADUAL</button>
+                </div>
+                <span class="status-label status-red" id="statusJadual">Status: Belum dimulakan</span>
+            </div>
+        </div>
+
+        <!-- DOA PAGI & WAKTU SOLAT -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">
+                    🤲 DOA PAGI (08:00)
+                    <span class="badge badge-gold">AUTO</span>
+                </div>
+                <div class="flex flex-between">
+                    <span class="status-label status-teal" id="statusDoa">Status: Menunggu 08:00</span>
+                    <button class="btn btn-gold" id="btnTestDoa">🔊 UJI DOA</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    🕌 WAKTU SOLAT
+                    <span class="badge badge-blue">FLEKSIBEL</span>
+                </div>
+                <div class="time-grid-mini" id="solatGrid">
+                    <div class="time-item">
+                        <label>🌙 Subuh</label>
+                        <input type="time" id="timeSubuh" value="05:50" />
+                        <div class="status-mini waiting" id="statusSubuh">Menunggu</div>
+                    </div>
+                    <div class="time-item">
+                        <label>☀️ Zohor</label>
+                        <input type="time" id="timeZohor" value="13:15" />
+                        <div class="status-mini waiting" id="statusZohor">Menunggu</div>
+                    </div>
+                    <div class="time-item">
+                        <label>🌅 Asar</label>
+                        <input type="time" id="timeAsar" value="16:35" />
+                        <div class="status-mini waiting" id="statusAsar">Menunggu</div>
+                    </div>
+                    <div class="time-item">
+                        <label>🌇 Maghrib</label>
+                        <input type="time" id="timeMaghrib" value="19:20" />
+                        <div class="status-mini waiting" id="statusMaghrib">Menunggu</div>
+                    </div>
+                    <div class="time-item">
+                        <label>🌃 Isyak</label>
+                        <input type="time" id="timeIsyak" value="20:35" />
+                        <div class="status-mini waiting" id="statusIsyak">Menunggu</div>
+                    </div>
+                </div>
+                <div class="flex flex-between mt-10">
+                    <span class="status-label status-green" id="statusSolat">Status: Menunggu waktu solat</span>
+                    <div class="flex gap-10">
+                        <button class="btn btn-sm btn-gold" id="btnTestSolat">📋 PAPAR MASA</button>
+                        <button class="btn btn-sm btn-blue" id="btnTestSubuh">🔊 UJI Subuh</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PENGUMUMAN BEBAS -->
+        <div class="card">
+            <div class="card-title">
+                📢 PENGUMUMAN BEBAS
+                <span class="badge badge-gray">MANUAL</span>
+                <span style="font-size:12px;font-weight:400;color:#718096;">BM: Rakam ayat penuh | EN: Taip teks (TTS UK)</span>
+            </div>
+            <div class="flex" style="gap:10px;">
+                <input type="text" id="txtBebas" placeholder="Taip teks English UK di sini..." style="flex:1;" />
+                <button class="btn btn-blue" id="btnBebasEN">🔊 SIAR EN (TTS)</button>
+                <button class="btn btn-teal" id="btnBebasBM">🔊 SIAR BM (Rakaman)</button>
+            </div>
+            <div style="font-size:12px;color:#718096;margin-top:8px;">
+                💡 Pastikan fail audio .wav diletakkan dalam folder <strong>audio/</strong> di repository GitHub
+            </div>
+        </div>
+
+        <!-- PANDUAN -->
+        <button class="btn btn-gold btn-block btn-lg" id="btnHelp">📖 PANDUAN SISTEM</button>
+
+        <!-- STATUS BAR -->
+        <div class="status-bar">
+            <span>
+                <span class="status-dot stopped" id="statusDot"></span>
+                <span id="statusLabel">Berhenti</span>
+            </span>
+            <span style="font-size:13px;color:#4a5568;" id="audioStatus">📁 Audio: ./audio/</span>
+            <span style="font-size:13px;color:#4a5568;" id="playingStatus">⏸️ Idle</span>
+        </div>
+
+        <!-- LOG -->
+        <div class="log-area" id="logArea">
+            <div><span class="log-time">[Sistem]</span> <span class="log-info">Sedia menunggu arahan...</span></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    (function() {
+        'use strict';
+
+        // ================================================================
+        // KONFIGURASI - GITHUB VERSION
+        // ================================================================
+        // Guna path relatif untuk GitHub Pages
+        const AUDIO_PATH = './audio/';
+
+        const AUDIO_FILES = {
+            peringatan_bersabar: '03_peringatan_bersabar.wav',
+            keselamatan_lalu_lintas: '03_Keselamatan_lalu_lintas.wav',
+            hand_hygiene: '17_hand_hygene_bm.wav',
+            fall_awareness: 'Fall_awareness.wav',
+            tekanan_darah: '23_tekanan_darah.wav',
+            doa: 'doa.wav',
+            subuh: 'bunyi_subuh.wav',
+            zohor: 'bunyi_zuhur.wav',
+            asar: 'bunyi_asar.wav',
+            maghrib: 'bunyi_maghrib.wav',
+            isyak: 'bunyi_isyak.wav',
+            code_blue: 'code_blue.wav',
+            code_black: 'code_black.wav',
+            bunyi_awal: '02_bunyi_awal.wav',
+            bunyi_akhir: '01_bunyi_akhir.wav'
+        };
+
+        // Jadual Berkala - format 24 jam (HH:MM)
+        const JADUAL_MASA = {
+            peringatan_bersabar: ['09:00', '14:30', '21:30'],
+            keselamatan_lalu_lintas: ['10:00', '15:00'],
+            hand_hygiene: ['10:15', '17:00', '22:00'],
+            fall_awareness: ['11:00', '12:45', '16:45'],
+            tekanan_darah: ['00:00', '03:00', '06:00', '09:10', '12:00', '15:00', '18:00', '21:00']
+        };
+
+        // ================================================================
+        // DOM ELEMENTS
+        // ================================================================
+        const $ = (id) => document.getElementById(id);
+
+        const logArea = $('logArea');
+        const statusDot = $('statusDot');
+        const statusLabel = $('statusLabel');
+        const statusJadual = $('statusJadual');
+        const statusDoa = $('statusDoa');
+        const statusSolat = $('statusSolat');
+        const playingStatus = $('playingStatus');
+        const countdownTimer = $('countdownTimer');
+
+        const btnMulaJadual = $('btnMulaJadual');
+        const btnHentiJadual = $('btnHentiJadual');
+        const btnCodeBlue = $('btnCodeBlue');
+        const btnCodeBlack = $('btnCodeBlack');
+        const btnTestDoa = $('btnTestDoa');
+        const btnTestSolat = $('btnTestSolat');
+        const btnTestSubuh = $('btnTestSubuh');
+        const btnBebasEN = $('btnBebasEN');
+        const btnBebasBM = $('btnBebasBM');
+        const btnHelp = $('btnHelp');
+        const txtBebas = $('txtBebas');
+
+        const timeInputs = {
+            subuh: $('timeSubuh'),
+            zohor: $('timeZohor'),
+            asar: $('timeAsar'),
+            maghrib: $('timeMaghrib'),
+            isyak: $('timeIsyak')
+        };
+
+        const statusSolatEls = {
+            subuh: $('statusSubuh'),
+            zohor: $('statusZohor'),
+            asar: $('statusAsar'),
+            maghrib: $('statusMaghrib'),
+            isyak: $('statusIsyak')
+        };
+
+        // ================================================================
+        // STATE
+        // ================================================================
+        let isRunning = false;
+        let jadualInterval = null;
+        let solatInterval = null;
+        let doaInterval = null;
+        let lastJadualCheck = {};
+        let lastSolatCheck = {};
+        let doaDone = false;
+        let lastDate = new Date().toDateString();
+        let isAudioPlaying = false;
+        let audioQueue = [];
+        let isProcessingQueue = false;
+        let countdownValue = 600; // 10 minit dalam saat
+
+        // ================================================================
+        // COUNTDOWN TIMER UNTUK AUTO REFRESH
+        // ================================================================
+
+        function updateCountdown() {
+            const minutes = Math.floor(countdownValue / 60);
+            const seconds = countdownValue % 60;
+            countdownTimer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            if (countdownValue > 0) {
+                countdownValue--;
+            } else {
+                // Refresh page
+                location.reload();
+            }
+        }
+
+        // Mulakan countdown
+        setInterval(updateCountdown, 1000);
+
+        // ================================================================
+        // FUNGSI AUDIO - QUEUE SYSTEM
+        // ================================================================
+
+        function updatePlayingStatus(text) {
+            playingStatus.textContent = text;
+        }
+
+        function playAudioPromise(fileName) {
+            return new Promise((resolve, reject) => {
+                const fullPath = AUDIO_PATH + fileName;
+                addLog('info', `🎵 Memainkan: ${fullPath}`);
+
+                try {
+                    const audio = new Audio(fullPath);
+                    audio.volume = 1.0;
+
+                    audio.onended = function() {
+                        addLog('success', `✅ Selesai: ${fileName}`);
+                        updatePlayingStatus('⏸️ Idle');
+                        isAudioPlaying = false;
+                        resolve(true);
+                    };
+
+                    audio.onerror = function(e) {
+                        addLog('error', `❌ Gagal main ${fileName}: ${e.message || 'Unknown error'}`);
+                        addLog('error', `❌ Pastikan fail ${fileName} berada dalam folder audio/`);
+                        updatePlayingStatus('⏸️ Idle');
+                        isAudioPlaying = false;
+                        reject(new Error(`Failed to play ${fileName}`));
+                    };
+
+                    const promise = audio.play();
+                    if (promise !== undefined) {
+                        promise.then(() => {
+                            isAudioPlaying = true;
+                            updatePlayingStatus(`▶️ Playing: ${fileName}`);
+                        }).catch((err) => {
+                            addLog('error', `❌ Play gagal: ${err.message}`);
+                            updatePlayingStatus('⏸️ Idle');
+                            isAudioPlaying = false;
+                            reject(err);
+                        });
+                    }
+                } catch (e) {
+                    addLog('error', `❌ Ralat: ${e.message}`);
+                    updatePlayingStatus('⏸️ Idle');
+                    isAudioPlaying = false;
+                    reject(e);
+                }
+            });
+        }
+
+        function addToQueue(fileName) {
+            if (!fileName) return;
+            audioQueue.push(fileName);
+            processQueue();
+        }
+
+        async function processQueue() {
+            if (isProcessingQueue || audioQueue.length === 0) {
+                return;
+            }
+
+            isProcessingQueue = true;
+
+            while (audioQueue.length > 0) {
+                const fileName = audioQueue.shift();
+                try {
+                    await playAudioPromise(fileName);
+                } catch (e) {
+                    addLog('error', `❌ Gagal main ${fileName}: ${e.message}`);
+                }
+            }
+
+            isProcessingQueue = false;
+        }
+
+        function playWithBunyi(fileName) {
+            if (!fileName) return;
+            addLog('info', `🔊 Play with bunyi: ${fileName}`);
+            
+            addToQueue(AUDIO_FILES.bunyi_awal);
+            addToQueue(fileName);
+            addToQueue(AUDIO_FILES.bunyi_akhir);
+            
+            addLog('info', `📋 Queue: [${AUDIO_FILES.bunyi_awal}] → [${fileName}] → [${AUDIO_FILES.bunyi_akhir}]`);
+        }
+
+        // ================================================================
+        // FUNGSI UTAMA
+        // ================================================================
+
+        function activateCodeBlue() {
+            if (!confirm('SAHKAN: Aktifkan CODE BLUE?')) return;
+            addLog('warning', '🚨 CODE BLUE - Diaktifkan');
+            playWithBunyi(AUDIO_FILES.code_blue);
+            updateStatus('jadual', 'Status: CODE BLUE telah diaktifkan', 'red');
+            showNotif('🚨 CODE BLUE', 'Code Blue telah diaktifkan. Kakitangan diminta ke kaunter pesakit.');
+        }
+
+        function activateCodeBlack() {
+            if (!confirm('SAHKAN: Aktifkan CODE BLACK?')) return;
+            addLog('warning', '🚨 CODE BLACK - Diaktifkan');
+            playWithBunyi(AUDIO_FILES.code_black);
+            updateStatus('jadual', 'Status: CODE BLACK telah diaktifkan', 'red');
+            showNotif('🚨 CODE BLACK', 'Code Black telah diaktifkan. Pasukan kecemasan diminta ke Red Zone.');
+        }
+
+        function mainDoaPagi() {
+            addLog('info', '🤲 DOA PAGI - Dimulakan');
+            playWithBunyi(AUDIO_FILES.doa);
+            addLog('success', '🤲 DOA PAGI - Selesai');
+        }
+
+        function playJadualBerkala(audioFile, logMessage) {
+            addLog('info', `📋 ${logMessage} - Dimulakan`);
+            playWithBunyi(audioFile);
+            addLog('success', `📋 ${logMessage} - Selesai`);
+        }
+
+        function playWaktuSolat(waktu, audioFile) {
+            addLog('info', `🕌 WAKTU SOLAT ${waktu.toUpperCase()} - Dimainkan`);
+            playWithBunyi(audioFile);
+            addLog('success', `🕌 WAKTU SOLAT ${waktu.toUpperCase()} - Selesai`);
+            statusSolatEls[waktu].textContent = '✅ Selesai';
+            statusSolatEls[waktu].className = 'status-mini played';
+            lastSolatCheck[waktu] = true;
+            showNotif(`🕌 Waktu ${waktu.toUpperCase()}`, `Masa ${waktu.toUpperCase()} telah tiba. Audio sedang dimainkan.`);
+        }
+
+        // ================================================================
+        // SEMAKAN AUTOMATIK
+        // ================================================================
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }
+
+        function getToday() { return new Date().toDateString(); }
+
+        function resetDailyIfNeeded() {
+            const today = getToday();
+            const currentTime = getCurrentTime();
+            
+            if (today !== lastDate && currentTime === '00:00') {
+                lastDate = today;
+                lastJadualCheck = {};
+                lastSolatCheck = {};
+                doaDone = false;
+                
+                for (const key of Object.keys(statusSolatEls)) {
+                    statusSolatEls[key].textContent = 'Menunggu';
+                    statusSolatEls[key].className = 'status-mini waiting';
+                }
+                updateStatus('doa', 'Status: Menunggu 08:00', 'teal');
+                updateStatus('solat', 'Status: Menunggu waktu solat', 'green');
+                addLog('info', '📅 Hari baru - Reset semua status');
+            }
+            
+            if (today !== lastDate) {
+                lastDate = today;
+                lastJadualCheck = {};
+                lastSolatCheck = {};
+                doaDone = false;
+                for (const key of Object.keys(statusSolatEls)) {
+                    statusSolatEls[key].textContent = 'Menunggu';
+                    statusSolatEls[key].className = 'status-mini waiting';
+                }
+                updateStatus('doa', 'Status: Menunggu 08:00', 'teal');
+                updateStatus('solat', 'Status: Menunggu waktu solat', 'green');
+                addLog('info', '📅 Hari baru - Reset semua status');
+            }
+        }
+
+        function checkJadual() {
+            if (!isRunning) return;
+            resetDailyIfNeeded();
+
+            const now = getCurrentTime();
+
+            for (const [key, times] of Object.entries(JADUAL_MASA)) {
+                for (const time of times) {
+                    if (now === time && lastJadualCheck[key] !== time) {
+                        const audioFile = AUDIO_FILES[key];
+                        if (audioFile) {
+                            const label = key.replace(/_/g, ' ').toUpperCase();
+                            lastJadualCheck[key] = time;
+                            playJadualBerkala(audioFile, label + ` - ${time}`);
+                        }
+                    }
+                }
+            }
+        }
+
+        function checkSolat() {
+            if (!isRunning) return;
+            resetDailyIfNeeded();
+
+            const now = getCurrentTime();
+            const waktuList = ['subuh', 'zohor', 'asar', 'maghrib', 'isyak'];
+
+            for (const waktu of waktuList) {
+                const targetTime = timeInputs[waktu].value;
+                if (now === targetTime && !lastSolatCheck[waktu]) {
+                    const audioFile = AUDIO_FILES[waktu];
+                    if (audioFile) {
+                        lastSolatCheck[waktu] = true;
+                        playWaktuSolat(waktu, audioFile);
+                        updateStatus('solat', `Status: ${waktu.toUpperCase()} telah dimainkan pada ${now}`, 'green');
+                    }
+                }
+            }
+        }
+
+        function checkDoa() {
+            if (!isRunning) return;
+            resetDailyIfNeeded();
+
+            const now = getCurrentTime();
+            if (now === '08:00' && !doaDone) {
+                doaDone = true;
+                mainDoaPagi();
+                updateStatus('doa', `Status: Doa telah dimainkan pada ${new Date().toLocaleTimeString()}`, 'green');
+            }
+        }
+
+        // ================================================================
+        // UPDATE STATUS GUI
+        // ================================================================
+
+        function updateStatus(control, message, color) {
+            let el;
+            if (control === 'jadual') el = statusJadual;
+            else if (control === 'doa') el = statusDoa;
+            else if (control === 'solat') el = statusSolat;
+            else return;
+
+            el.textContent = message;
+            el.className = 'status-label';
+            if (color === 'green') el.classList.add('status-green');
+            else if (color === 'red') el.classList.add('status-red');
+            else if (color === 'teal') el.classList.add('status-teal');
+            else el.classList.add('status-gray');
+        }
+
+        // ================================================================
+        // LOG
+        // ================================================================
+
+        function addLog(type, message) {
+            const time = new Date().toLocaleTimeString('ms-MY', { hour12: false });
+            const entry = document.createElement('div');
+            let colorClass = 'log-info';
+            if (type === 'success') colorClass = 'log-success';
+            else if (type === 'error') colorClass = 'log-error';
+            else if (type === 'warning') colorClass = 'log-warning';
+
+            entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="${colorClass}">${message}</span>`;
+            logArea.appendChild(entry);
+            logArea.scrollTop = logArea.scrollHeight;
+
+            while (logArea.children.length > 200) {
+                logArea.removeChild(logArea.firstChild);
+            }
+        }
+
+        // ================================================================
+        // NOTIFICATION
+        // ================================================================
+
+        function showNotif(title, body) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body: body, icon: '🏥' });
+            }
+        }
+
+        // ================================================================
+        // KAWALAN SISTEM
+        // ================================================================
+
+        function startSystem() {
+            if (isRunning) return;
+
+            lastDate = getToday();
+            lastJadualCheck = {};
+            lastSolatCheck = {};
+            doaDone = false;
+
+            for (const key of Object.keys(statusSolatEls)) {
+                statusSolatEls[key].textContent = 'Menunggu';
+                statusSolatEls[key].className = 'status-mini waiting';
+            }
+            updateStatus('doa', 'Status: Menunggu 08:00', 'teal');
+            updateStatus('solat', 'Status: Menunggu waktu solat', 'green');
+
+            isRunning = true;
+
+            jadualInterval = setInterval(checkJadual, 1000);
+            solatInterval = setInterval(checkSolat, 1000);
+            doaInterval = setInterval(checkDoa, 1000);
+
+            btnMulaJadual.disabled = true;
+            btnHentiJadual.disabled = false;
+            updateStatus('jadual', 'Status: BERJALAN', 'green');
+
+            statusDot.className = 'status-dot running';
+            statusLabel.textContent = 'Berjalan';
+
+            for (const key of Object.keys(timeInputs)) {
+                timeInputs[key].disabled = true;
+            }
+
+            addLog('success', '🚀 Sistem DIMULAKAN');
+            addLog('info', `🕐 Masa semasa: ${getCurrentTime()}`);
+
+            checkJadual();
+            checkSolat();
+            checkDoa();
+        }
+
+        function stopSystem() {
+            if (!isRunning) return;
+
+            isRunning = false;
+
+            if (jadualInterval) { clearInterval(jadualInterval); jadualInterval = null; }
+            if (solatInterval) { clearInterval(solatInterval); solatInterval = null; }
+            if (doaInterval) { clearInterval(doaInterval); doaInterval = null; }
+
+            btnMulaJadual.disabled = false;
+            btnHentiJadual.disabled = true;
+            updateStatus('jadual', 'Status: DIHENTIKAN', 'red');
+
+            statusDot.className = 'status-dot stopped';
+            statusLabel.textContent = 'Berhenti';
+
+            for (const key of Object.keys(timeInputs)) {
+                timeInputs[key].disabled = false;
+            }
+
+            addLog('info', '⏹ Sistem DIHENTIKAN');
+        }
+
+        // ================================================================
+        // FUNGSI UJIAN
+        // ================================================================
+
+        function testAudio(fileName, label) {
+            addLog('info', `🔊 Ujian ${label}...`);
+            playWithBunyi(fileName);
+        }
+
+        function showWaktuSolat() {
+            const w = {
+                subuh: timeInputs.subuh.value,
+                zohor: timeInputs.zohor.value,
+                asar: timeInputs.asar.value,
+                maghrib: timeInputs.maghrib.value,
+                isyak: timeInputs.isyak.value
+            };
+            const msg = `WAKTU SOLAT (Anggaran):\n\n` +
+                `Subuh   : ${w.subuh}\n` +
+                `Zohor   : ${w.zohor}\n` +
+                `Asar    : ${w.asar}\n` +
+                `Maghrib : ${w.maghrib}\n` +
+                `Isyak   : ${w.isyak}\n\n` +
+                `💡 Klik MULAKAN JADUAL untuk mengaktifkan`;
+            alert(msg);
+        }
+
+        // ================================================================
+        // PENGUMUMAN BEBAS
+        // ================================================================
+
+        function siarBebasEN() {
+            const text = txtBebas.value.trim();
+            if (!text) {
+                alert('Masukkan teks English');
+                return;
+            }
+            addLog('info', `🗣️ TTS: ${text}`);
+            try {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-GB';
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                speechSynthesis.speak(utterance);
+                addLog('success', '✅ TTS selesai');
+            } catch (e) {
+                addLog('error', `❌ TTS gagal: ${e.message}`);
+            }
+            addLog('info', `📢 Pengumuman Bebas EN: ${text}`);
+        }
+
+        function siarBebasBM() {
+            const fileName = prompt('Nama fail audio BM:', 'pengumuman.wav');
+            if (!fileName) return;
+            const finalName = fileName.endsWith('.wav') ? fileName : fileName + '.wav';
+            playWithBunyi(finalName);
+            addLog('info', `📢 Pengumuman Bebas BM: ${finalName}`);
+        }
+
+        // ================================================================
+        // PANDUAN
+        // ================================================================
+
+        function showPanduan() {
+            const msg =
+                `📖 PANDUAN PENGGUNAAN - VERSI 8.4 (GitHub)\n\n` +
+                `1. KOD KECEMASAN\n   Klik CODE BLUE / CODE BLACK -> SAHKAN -> Kecemasan diaktifkan\n   *Hanya rakaman asal (tiada suara robot TTS)\n\n` +
+                `2. JADUAL BERKALA\n   Klik MULAKAN JADUAL untuk mengaktifkan jadual automatik\n   *Setiap pengumuman hanya akan dimainkan SEKALI pada masa ditetapkan\n\n` +
+                `3. DOA PAGI\n   Automatik 08:00 setiap hari\n\n` +
+                `4. WAKTU SOLAT\n   Masukkan masa untuk setiap waktu solat\n   Klik MULAKAN JADUAL untuk mengaktifkan\n   *Setiap waktu solat hanya akan dimainkan SEKALI sehari\n\n` +
+                `5. PENGUMUMAN BEBAS\n   EN: Taip teks -> SIAR EN | BM: Masukkan nama fail -> SIAR BM\n\n` +
+                `6. BUNYI ISYARAT\n   Awal: 02_bunyi_awal.wav | Akhir: 01_bunyi_akhir.wav\n   *Sistem akan main SEQUENTIAL: Awal → Utama → Akhir\n\n` +
+                `7. AUTO REFRESH\n   Halaman akan refresh setiap 10 minit untuk memastikan masa tepat\n\n` +
+                `📁 Struktur Folder GitHub:\n   / (root)\n   ├── index.html\n   └── audio/\n       ├── 01_bunyi_akhir.wav\n       ├── 02_bunyi_awal.wav\n       ├── code_blue.wav\n       ├── code_black.wav\n       └── ... (semua fail .wav lain)`;
+            alert(msg);
+        }
+
+        // ================================================================
+        // EVENT BINDING
+        // ================================================================
+
+        btnCodeBlue.addEventListener('click', activateCodeBlue);
+        btnCodeBlack.addEventListener('click', activateCodeBlack);
+        btnMulaJadual.addEventListener('click', startSystem);
+        btnHentiJadual.addEventListener('click', stopSystem);
+        btnTestDoa.addEventListener('click', () => { mainDoaPagi(); });
+        btnTestSolat.addEventListener('click', showWaktuSolat);
+        btnTestSubuh.addEventListener('click', () => { testAudio(AUDIO_FILES.subuh, 'Subuh'); });
+        btnBebasEN.addEventListener('click', siarBebasEN);
+        btnBebasBM.addEventListener('click', siarBebasBM);
+        btnHelp.addEventListener('click', showPanduan);
+
+        // ================================================================
+        // INIT
+        // ================================================================
+
+        document.getElementById('audioStatus').textContent = `📁 Audio: ${AUDIO_PATH}`;
+        addLog('info', '📋 Aplikasi Siar Raya HTAR (GitHub) v8.4 sedia');
+        addLog('info', `📁 Folder audio: ${AUDIO_PATH}`);
+        addLog('info', '💡 Klik MULAKAN JADUAL untuk memulakan semua automasi');
+        addLog('info', '🔊 Bunyi awal dan akhir akan dimainkan SEQUENTIAL (satu demi satu)');
+        addLog('info', '✅ Setiap pengumuman hanya akan dimainkan SEKALI pada masa ditetapkan');
+        addLog('info', '🔄 Auto refresh setiap 10 minit untuk memastikan masa tepat');
+
+        setInterval(resetDailyIfNeeded, 60000);
+
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        console.log('🏥 HTAR Siar Raya System v8.4 (GitHub) sedia!');
+        console.log('📁 Audio path:', AUDIO_PATH);
+        console.log('🔄 Auto refresh setiap 10 minit');
+
+    })();
+</script>
+
+</body>
+</html>
